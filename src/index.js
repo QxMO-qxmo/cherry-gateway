@@ -4,7 +4,7 @@ import readline from 'node:readline';
 import { spawn } from 'node:child_process';
 import { loadConfig } from './config.js';
 import { createLogger } from './logger.js';
-import { loadOrCreateApiKey, maskApiKey } from './store.js';
+import { CredentialsStore, loadOrCreateApiKey, maskApiKey } from './store.js';
 import { CherryCloudClient, CherryCloudError } from './cloud.js';
 import { createGatewayServer } from './gateway.js';
 import { parseCallbackInput } from './loginFlow.js';
