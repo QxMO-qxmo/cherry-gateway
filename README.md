@@ -47,6 +47,8 @@ Hermes / OpenAI SDK / 其他客户端
 
 官方已发布预构建镜像 `ghcr.io/qxmo-qxmo/cherry-gateway`（支持 `linux/amd64` 和 `linux/arm64`）。**日常使用不需要 clone 仓库，也不需要本地编译。**
 
+镜像标签说明：默认使用 `latest`；想锁定固定版本可用 `0.2.0` 或 `v0.2.0`（每次推送 `v*` 标签会自动发布对应版本镜像）。想改用 Docker Hub 或国内镜像仓库，可在 `.env` 里设置 `CHERRY_GATEWAY_IMAGE`。
+
 ### 方式一：直接 `docker pull` + `docker run`（命令行最快）
 
 ```bash
