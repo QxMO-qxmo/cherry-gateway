@@ -1,7 +1,6 @@
 services:
   cherry-gateway:
-    build: .
-    image: cherry-gateway:local
+    image: ${CHERRY_GATEWAY_IMAGE:-ghcr.io/qxmo-qxmo/cherry-gateway:latest}
     container_name: cherry-gateway
     restart: unless-stopped
     ports:
@@ -16,10 +15,13 @@ services:
       CHERRY_CLIENT_VERSION: ${CHERRY_CLIENT_VERSION:-2.2.9}
       CHERRY_GATEWAY_PUBLIC_CALLBACK: ${CHERRY_GATEWAY_PUBLIC_CALLBACK:-0}
     volumes:
-      - ./data:/data
+      - cherry-gateway-data:/data
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:23333/healthz"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 10s
+
+volumes:
+  cherry-gateway-data:

@@ -45,39 +45,120 @@ Hermes / OpenAI SDK / 其他客户端
 
 ## 快速开始
 
-需要 Node.js **>= 20.6**（推荐 Node 22），或任意支持 Docker Compose 的环境。
+官方已发布预构建镜像 `ghcr.io/qxmo-qxmo/cherry-gateway`（支持 `linux/amd64` 和 `linux/arm64`）。**日常使用不需要 clone 仓库，也不需要本地编译。**
 
-### 方式一：Docker / Docker Compose（NAS / fnOS 推荐）
+### 方式一：直接 `docker pull` + `docker run`（命令行最快）
+
+```bash
+docker pull ghcr.io/qxmo-qxmo/cherry-gateway:latest
+
+docker run -d --name cherry-gateway --restart unless-stopped \
+  -p 23333:23333 \
+  -v cherry-gateway-data:/data \
+  ghcr.io/qxmo-qxmo/cherry-gateway:latest
+```
+
+- 只允许 NAS 本机应用（例如原生运行的 Hermes）调用、不想对局域网开放：把 `-p 23333:23333` 改成 `-p 127.0.0.1:23333:23333`（此时电脑浏览器直接访问不到 `/admin`，需要走 SSH 隧道）。
+- 想固定网关 API Key：加 `-e CHERRY_GATEWAY_API_KEY=cs-sk-你想要的Key`；不加则自动生成。
+
+启动后查看自动生成的 API Key：
+
+```bash
+docker exec cherry-gateway cat /data/api-key.txt
+# 或：docker exec cherry-gateway node /app/src/index.js apikey
+```
+
+升级镜像（登录凭据在命名卷 `cherry-gateway-data` 里，删旧容器重建不会丢登录状态）：
+
+```bash
+docker pull ghcr.io/qxmo-qxmo/cherry-gateway:latest
+docker rm -f cherry-gateway
+# 再次执行上面的 docker run 命令即可
+```
+
+### 方式二：fnOS / NAS 图形界面拉镜像（纯鼠标操作）
+
+1. 打开 fnOS **Docker → 镜像仓库 → 添加镜像**（或本地镜像页的下载入口），镜像名填：
+   `ghcr.io/qxmo-qxmo/cherry-gateway:latest`
+2. 拉取完成后进入 **本地镜像**，选中 `cherry-gateway` 点 **创建容器**：
+   - **端口**：本地端口 `23333` 映射到容器端口 `23333`（只允许本机访问则本地端口填 `127.0.0.1:23333`）。
+   - **存储 / 挂载**：选一个 NAS 上的空目录（如 `/vol1/docker/cherry-gateway`）映射到容器目录 `/data`，或添加一个卷（Volume）挂到 `/data`。**登录凭据和 API Key 都保存在 `/data`，务必持久化**。
+   - 勾选 **自动重启**，环境变量默认即可（可选加 `CHERRY_GATEWAY_API_KEY` 固定 Key）。
+3. 启动容器，浏览器打开 `http://<NAS地址>:23333/admin`，粘贴 API Key 后按下方「登录 Cherry 账号」完成授权。
+
+### 方式三：Docker Compose（免 clone，一行更新）
+
+在任意空目录新建 `docker-compose.yml`（也可以直接下载仓库根目录的同名文件），内容如下：
+
+```yaml
+services:
+  cherry-gateway:
+    image: ${CHERRY_GATEWAY_IMAGE:-ghcr.io/qxmo-qxmo/cherry-gateway:latest}
+    container_name: cherry-gateway
+    restart: unless-stopped
+    ports:
+      - "${CHERRY_BIND_HOST:-127.0.0.1}:${CHERRY_GATEWAY_PORT:-23333}:23333"
+    environment:
+      CHERRY_GATEWAY_DATA_DIR: /data
+      CHERRY_GATEWAY_HOST: 0.0.0.0
+      CHERRY_GATEWAY_PORT: "23333"
+      CHERRY_GATEWAY_API_KEY: ${CHERRY_GATEWAY_API_KEY:-}
+      CHERRY_CLOUD_ORIGIN: ${CHERRY_CLOUD_ORIGIN:-https://cloud.cherryai.com.cn}
+      CHERRY_CLIENT_VERSION: ${CHERRY_CLIENT_VERSION:-2.2.9}
+      CHERRY_GATEWAY_PUBLIC_CALLBACK: ${CHERRY_GATEWAY_PUBLIC_CALLBACK:-0}
+    volumes:
+      - cherry-gateway-data:/data
+
+volumes:
+  cherry-gateway-data:
+```
+
+也可以在 fnOS 的 **Docker → Compose → 新建项目** 里直接粘贴上面的 YAML。
+
+```bash
+# 启动
+docker compose up -d
+
+# 升级（拉新镜像并重建）
+docker compose pull && docker compose up -d
+
+# 查看自动生成的 API Key
+docker compose exec cherry-gateway cat /data/api-key.txt
+```
+
+> **端口绑定说明**：`docker-compose.yml` 默认绑在 `127.0.0.1`（安全默认，只允许 NAS 本机访问）。想在电脑浏览器打开 `/admin` 或让局域网其他设备调用，把 `.env`（或 Compose 项目环境变量）里的 `CHERRY_BIND_HOST` 改为 `0.0.0.0`，然后 `docker compose up -d` 生效。
+
+### 方式四：从源码构建 / 本地运行（开发者）
+
+只有想改代码或调试时才需要 clone 仓库：
 
 ```bash
 git clone https://github.com/QxMO-qxmo/cherry-gateway.git
 cd cherry-gateway
-
-# 可选：自定义配置（默认绑定 127.0.0.1:23333）
 cp .env.example .env
 
-docker compose up -d --build
+# 本地源码构建并启动（通过覆盖文件把默认预构建镜像换成本地构建）
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
 
-查看自动生成的网关 API Key：
-
-```bash
-docker compose exec cherry-gateway cat /data/api-key.txt
-```
-
-> **fnOS 用户提示**：如果 `CHERRY_BIND_HOST` 保持默认的 `127.0.0.1`，宿主机上的 Hermes（原生应用）可以直接访问 `http://127.0.0.1:23333/v1`，但你电脑的浏览器访问不到管理页。想在电脑浏览器打开 `/admin` 并登录，请在 `.env` 里把 `CHERRY_BIND_HOST=0.0.0.0` 放开（或通过 SSH 隧道 `ssh -L 23333:127.0.0.1:23333 user@NAS_IP` 访问，更安全）。修改 `.env` 后执行 `docker compose up -d`。
-
-### 方式二：直接运行 Node.js
-
-无需安装任何依赖，直接启动：
+也可以不装任何依赖直接用 Node 运行（Node.js >= 20.6，推荐 Node 22）：
 
 ```bash
 node src/index.js login   # 按提示在浏览器授权，若 127.0.0.1 回调打不开则复制地址栏完整 URL 回车粘贴
 node src/index.js serve   # 启动网关，默认 http://0.0.0.0:23333/v1
 ```
 
----
+### 国内网络拉取 `ghcr.io` 慢 / 失败怎么办
 
+- **配置代理或镜像加速**：在 fnOS **Docker → 设置** 中配置代理 / 镜像加速地址，或用已经拉好镜像的机器导出镜像包离线导入。
+- **离线导入镜像**（NAS 连不上镜像仓库时最稳）：找一台能访问 `ghcr.io` 且有 Docker 的电脑执行：
+  ```bash
+  docker pull --platform linux/amd64 ghcr.io/qxmo-qxmo/cherry-gateway:latest
+  docker save ghcr.io/qxmo-qxmo/cherry-gateway:latest | gzip > cherry-gateway-amd64.tar.gz
+  ```
+  把 `cherry-gateway-amd64.tar.gz` 上传到 NAS，执行 `gunzip -c cherry-gateway-amd64.tar.gz | docker load`，然后在 fnOS **本地镜像**里就能看到这个镜像并直接创建容器。（ARM 处理器的 NAS 把 `linux/amd64` 换成 `linux/arm64`。）
+
+---
 ## 登录 Cherry 账号（3 种方式，任选其一）
 
 ### 1. Web 管理页（最省心，无需重启容器）
@@ -175,6 +256,7 @@ model:
 
 | 变量 | 默认值 | 说明 |
 |---|---|---|
+| `CHERRY_GATEWAY_IMAGE` | `ghcr.io/qxmo-qxmo/cherry-gateway:latest` | 仅用于 `docker-compose.yml`：指定要拉取的镜像（可改为 Docker Hub 或国内镜像仓库地址） |
 | `CHERRY_GATEWAY_HOST` | `0.0.0.0` | 进程监听地址（容器内保持 `0.0.0.0`，通过端口映射控制暴露范围） |
 | `CHERRY_GATEWAY_PORT` | `23333` | 进程监听端口 |
 | `CHERRY_GATEWAY_DATA_DIR` | `./data`（容器内 `/data`） | 凭据、`api-key.txt`、`machine-id` 存放目录 |
