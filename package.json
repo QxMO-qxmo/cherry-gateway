@@ -1,0 +1,24 @@
+{
+  "name": "cherry-gateway",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Lightweight headless gateway exposing Cherry Cloud (Cherry Plus) subscription models over OpenAI and Anthropic compatible HTTP APIs",
+  "type": "module",
+  "engines": {
+    "node": ">=20.6.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/QxMO-qxmo/cherry-gateway.git"
+  },
+  "scripts": {
+    "start": "node src/index.js serve",
+    "login": "node src/index.js login",
+    "status": "node src/index.js status",
+    "models": "node src/index.js models",
+    "logout": "node src/index.js logout",
+    "apikey": "node src/index.js apikey",
+    "test": "node --test"
+  }
+}

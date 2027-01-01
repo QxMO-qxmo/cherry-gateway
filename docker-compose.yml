@@ -1,0 +1,25 @@
+services:
+  cherry-gateway:
+    build: .
+    image: cherry-gateway:local
+    container_name: cherry-gateway
+    restart: unless-stopped
+    ports:
+      # 默认只绑定本机回环地址（安全默认）。局域网访问请在 .env 中设置 CHERRY_BIND_HOST=0.0.0.0
+      - "${CHERRY_BIND_HOST:-127.0.0.1}:${CHERRY_GATEWAY_PORT:-23333}:23333"
+    environment:
+      CHERRY_GATEWAY_DATA_DIR: /data
+      CHERRY_GATEWAY_HOST: 0.0.0.0
+      CHERRY_GATEWAY_PORT: "23333"
+      CHERRY_GATEWAY_API_KEY: ${CHERRY_GATEWAY_API_KEY:-}
+      CHERRY_CLOUD_ORIGIN: ${CHERRY_CLOUD_ORIGIN:-https://cloud.cherryai.com.cn}
+      CHERRY_CLIENT_VERSION: ${CHERRY_CLIENT_VERSION:-2.2.9}
+      CHERRY_GATEWAY_PUBLIC_CALLBACK: ${CHERRY_GATEWAY_PUBLIC_CALLBACK:-0}
+    volumes:
+      - ./data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:23333/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
