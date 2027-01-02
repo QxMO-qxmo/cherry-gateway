@@ -24,16 +24,16 @@ docker是最简单最熟悉的了，因为当前在飞牛上我又懒得写其�
 
 ## 详细文档（Wiki）
 
-原理、环境变量、踩坑排查、安全细节这些长篇内容单独放在 Wiki 文档页里，按需翻阅：
+原理、环境变量、踩坑排查、安全细节这些长篇内容单独放在 GitHub Wiki 里了，按需翻阅（也可以直接点仓库顶部的 **Wiki** 标签进来）：
 
-- [Wiki 首页与目录](docs/README.md)
-- [运行原理与代码架构](docs/architecture.md)：怎么把登录和统一网关从 Cherry Studio 里拆出来、签名与 Token 刷新、模块职责
-- [部署、升级与配置详解](docs/deployment.md)：fnOS 图形界面步骤、端口绑定选择、国内拉取加速与离线导入、备份回滚、全部环境变量
-- [登录与鉴权详解](docs/authentication.md)：三种登录方式细节、重登与并发安全机制、`/cloud-auth/callback` 说明
-- [API 接口与客户端接入详解](docs/api-reference.md)：全部路由、OpenAI/Anthropic 错误格式差异、SDK 与 Docker 网络接入
-- [常见问题排查](docs/troubleshooting.md)：按状态码与错误码对照查原因和解决办法
-- [安全注意事项](docs/security.md)：`/data` 里的机密文件、端口暴露与公网 HTTPS 建议
-- [开发、测试与镜像发布](docs/development.md)：本地跑源码、CLI 参数、测试覆盖、GitHub Actions 自动发镜像
+- [Wiki 首页 / 目录](https://github.com/QxMO-qxmo/cherry-gateway/wiki/Home)
+- [运行原理与代码架构](https://github.com/QxMO-qxmo/cherry-gateway/wiki/Architecture)：怎么把登录和统一网关从 Cherry Studio 里拆出来、签名与 Token 刷新、模块职责
+- [部署、升级与配置详解](https://github.com/QxMO-qxmo/cherry-gateway/wiki/Deployment)：fnOS 图形界面步骤、端口绑定选择、国内拉取加速与离线导入、备份回滚、全部环境变量
+- [登录与鉴权详解](https://github.com/QxMO-qxmo/cherry-gateway/wiki/Authentication)：三种登录方式细节、重登与并发安全机制、`/cloud-auth/callback` 说明
+- [API 接口与客户端接入详解](https://github.com/QxMO-qxmo/cherry-gateway/wiki/API-Reference)：全部路由、OpenAI/Anthropic 错误格式差异、SDK 与 Docker 网络接入
+- [常见问题排查](https://github.com/QxMO-qxmo/cherry-gateway/wiki/Troubleshooting)：按状态码与错误码对照查原因和解决办法
+- [安全注意事项](https://github.com/QxMO-qxmo/cherry-gateway/wiki/Security)：`/data` 里的机密文件、端口暴露与公网 HTTPS 建议
+- [开发、测试与镜像发布](https://github.com/QxMO-qxmo/cherry-gateway/wiki/Development)：本地跑源码、CLI 参数、测试覆盖、GitHub Actions 自动发镜像
 
 ---
 
@@ -130,7 +130,7 @@ model:
   default: cherryai-subscription:deepseek-v4.1-flash-1214  # 以实际 /v1/models 为准
 ```
 
-> 若客户端本身在 Docker 容器里，`127.0.0.1` 指它自己，请改成 NAS 的局域网 IP（或用 `http://host.docker.internal:23333/v1`，Linux 下若解析不了它见 [客户端接入详解](docs/api-reference.md#6-docker-网络注意事项)）。
+> 若客户端本身在 Docker 容器里，`127.0.0.1` 指它自己，请改成 NAS 的局域网 IP（或用 `http://host.docker.internal:23333/v1`，Linux 下若解析不了它见 [客户端接入详解](https://github.com/QxMO-qxmo/cherry-gateway/wiki/API-Reference#6-docker-网络注意事项)）。
 
 **网关不做跨协议转换**。当前 Cherry 目录里的模型大多是 `openai-chat-completions`，对它们调 `/v1/messages` 会返回 `400`（响应体提示该模型不支持此接口类型；OpenAI 协议下对应的错误码是 `model_endpoint_mismatch`），请用 OpenAI 兼容客户端。
 
@@ -142,7 +142,7 @@ model:
 - `429 QUOTA_EXHAUSTED` → 订阅额度耗尽，由 Cherry 服务端控制
 - `503 not_signed_in` → 网关还没登录 Cherry 账号（注意不是网关 Key 错了，网关 Key 错是 `401 invalid_api_key`）
 
-更多报错对照看 [常见问题排查](docs/troubleshooting.md)。
+更多报错对照看 [常见问题排查](https://github.com/QxMO-qxmo/cherry-gateway/wiki/Troubleshooting)。
 
 ## 开发
 
